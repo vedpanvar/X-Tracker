@@ -1,10 +1,5 @@
 export type DesktopPlacementMode = 'desktop' | 'standard';
 
-export interface DesktopOAuthResult {
-  idToken: string;
-  accessToken?: string | null;
-}
-
 interface TauriGlobal {
   core?: {
     invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
@@ -31,26 +26,6 @@ export function isTauriDesktop(): boolean {
 
 function getInvoke() {
   return window.__TAURI__?.core?.invoke ?? null;
-}
-
-export async function startDesktopGoogleOAuth(
-  clientId: string,
-): Promise<DesktopOAuthResult> {
-  const invoke = getInvoke();
-  if (!invoke) {
-    throw new Error('Desktop sign-in bridge is unavailable.');
-  }
-  return invoke<DesktopOAuthResult>('desktop_start_google_oauth', { clientId });
-}
-
-export async function cancelDesktopGoogleOAuth(): Promise<void> {
-  const invoke = getInvoke();
-  if (!invoke) return;
-  try {
-    await invoke('desktop_cancel_google_oauth');
-  } catch {
-    // Ignore cancel errors when no sign-in attempt is active
-  }
 }
 
 export async function startDesktopWidgetDrag(): Promise<void> {

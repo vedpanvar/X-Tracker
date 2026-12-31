@@ -1,7 +1,5 @@
-mod oauth_loopback;
 mod windows_desktop;
 
-use oauth_loopback::DesktopOAuthResult;
 use std::sync::Mutex;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -84,23 +82,6 @@ fn set_autostart_enabled(app: AppHandle, enabled: bool) -> Result<bool, String> 
     let actual = app.autolaunch().is_enabled().unwrap_or(enabled);
     sync_autostart_tray_item(&app, actual);
     Ok(actual)
-}
-
-#[tauri::command]
-fn desktop_cancel_google_oauth() {
-    oauth_loopback::cancel_active_oauth();
-}
-
-#[tauri::command]
-async fn desktop_start_google_oauth(
-    app: AppHandle,
-    client_id: String,
-) -> Result<DesktopOAuthResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        oauth_loopback::start_google_oauth_blocking(&app, &client_id)
-    })
-    .await
-    .map_err(|_| "Sign-in background task failed.".to_string())?
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -254,7 +235,6 @@ pub fn run() {
             // Re-opening X Tracker via desktop shortcut always reveals the widget.
             show_widget(app);
         }))
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec!["--autostart"]),
@@ -267,8 +247,6 @@ pub fn run() {
             start_widget_drag,
             get_autostart_enabled,
             set_autostart_enabled,
-            desktop_start_google_oauth,
-            desktop_cancel_google_oauth,
         ])
         .setup(|app| {
             let desktop_state = DesktopRuntimeState::load(app.handle());

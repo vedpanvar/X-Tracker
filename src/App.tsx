@@ -14,7 +14,6 @@ import {
   getGreeting,
 } from '../shared/utilities/progressLogic.ts';
 import { useDailyProgress } from './hooks/useDailyProgress.ts';
-import { useFirebaseAuth } from './hooks/useFirebaseAuth.ts';
 import { getBackdropOption } from './services/backdrops.ts';
 import { ProgressBar, ProgressRing } from './components/ProgressRing.tsx';
 import { TaskRow } from './components/TaskRow.tsx';
@@ -33,11 +32,7 @@ type ActiveTab = WidgetMenuView;
 type TaskFilter = 'all' | 'remaining' | 'completed';
 
 export default function App() {
-  const auth = useFirebaseAuth();
-  const dp = useDailyProgress({
-    userId: auth.account?.id ?? null,
-    authReady: auth.authReady,
-  });
+  const dp = useDailyProgress();
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -102,16 +97,7 @@ export default function App() {
   const hasTasksToday = dp.tasksForSelectedDate.length > 0;
   const isViewingToday = dp.selectedDateKey === dp.todayDateKey;
 
-  const syncStatusLabel =
-    dp.syncStatus === 'syncing'
-      ? 'Syncing'
-      : dp.syncStatus === 'offline_pending'
-        ? dp.effectiveOnline
-          ? `${dp.syncQueue.length} change${dp.syncQueue.length === 1 ? '' : 's'} queued`
-          : `Offline · ${dp.syncQueue.length} pending`
-        : auth.account
-          ? 'Synced'
-          : 'Saved locally';
+  const syncStatusLabel = 'Saved locally';
 
   const openCreateModal = () => {
     setModalMode('create');
@@ -218,17 +204,12 @@ export default function App() {
               selectedDateKey={dp.selectedDateKey}
               progress={dp.selectedDayProgress}
               tasks={dp.tasksForSelectedDate}
-              account={auth.account}
-              isAuthBusy={auth.isBusy}
-              syncStatus={dp.syncStatus}
               onToggleTask={dp.toggleTaskCompletion}
               onAddTask={openCreateModal}
               onOpenView={(view) => {
                 setActiveTab(view);
                 setViewMode('expanded');
               }}
-              onSignInWithGoogle={auth.signInWithGoogle}
-              onSignOut={auth.signOut}
             />
           </main>
         ) : (
@@ -346,15 +327,7 @@ export default function App() {
                             <div className="flex items-center gap-2 text-xs text-muted-ink">
                               <span>{greeting}</span>
                               <span aria-hidden="true">·</span>
-                              <span
-                                className={
-                                  dp.syncStatus === 'synced' && auth.account
-                                    ? 'text-accent-ink font-medium'
-                                    : ''
-                                }
-                              >
-                                {syncStatusLabel}
-                              </span>
+                              <span>{syncStatusLabel}</span>
                             </div>
                             <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-primary-ink text-balance">
                               {formatDisplayDate(dp.selectedDateKey)}
@@ -702,11 +675,6 @@ export default function App() {
 
                   {activeTab === 'settings' && (
                     <SettingsView
-                      account={auth.account}
-                      isAuthLoading={auth.isLoading}
-                      isAuthBusy={auth.isBusy}
-                      authError={auth.authError}
-                      syncStatus={dp.syncStatus}
                       theme={dp.preferences.theme}
                       widgetOpacity={dp.preferences.widget_opacity}
                       onChangeTheme={(theme) => dp.updatePreferences({ theme })}
@@ -715,9 +683,6 @@ export default function App() {
                       }
                       onExportJson={dp.exportJson}
                       onExportCsv={dp.exportCsv}
-                      onSignInWithGoogle={auth.signInWithGoogle}
-                      onCancelSignIn={auth.cancelSignIn}
-                      onSignOut={auth.signOut}
                     />
                   )}
                 </div>

@@ -29,7 +29,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com wss://*.googleapis.com;"
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self';"
     }
   },
   "bundle": {
@@ -37,7 +37,7 @@
     "targets": ["nsis", "msi"],
     "category": "Productivity",
     "shortDescription": "Minimal transparent Windows desktop productivity widget",
-    "longDescription": "X Tracker is a lightweight, transparent desktop productivity widget synced with Firebase and Google Sign-In.",
+    "longDescription": "X Tracker is a lightweight, transparent desktop productivity widget with local task storage, progress tracking, history, and streaks.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

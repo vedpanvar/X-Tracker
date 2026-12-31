@@ -57,7 +57,7 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 - **History & streaks**: dedicated History view (14-day progress summaries and streaks) and Categories view accessible from the top-right gear menu.
 - **Archiving without losing history**: archiving a task hides it going forward while preserving past daily completion records.
 - **Appearance controls**: light and dark themes plus adjustable widget opacity.
-- **Local-first storage & export**: tasks, completions, and preferences persist locally with an offline mutation queue, plus JSON and CSV export options in Settings.
+- **Local storage & export**: tasks, completions, history, and preferences persist locally on your device, with JSON and CSV export options in Settings.
 
 ### Windows 11 Desktop Host (Tauri v2)
 - **Desktop-layer placement**: Win32 integration (`Progman` / `SHELLDLL_DefView` / `WorkerW` discovery, `GWLP_HWNDPARENT`, and `WM_WINDOWPOSCHANGING` → `HWND_BOTTOM`) keeps the widget anchored to the desktop layer on Windows 10 and Windows 11 (including 24H2+).
@@ -67,7 +67,7 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 - **System tray, close-to-tray & single instance**: prevents duplicate instances, minimizes to the tray, and lets you quickly show or toggle the widget.
 - **Opt-in Windows startup**: optional **Launch X Tracker when Windows starts** toggle (default off) via `tauri-plugin-autostart`, launching the installed executable directly without console windows or batch scripts.
 
-> **Note:** Firebase Auth, Firestore sync code, and a Tauri RFC 8252 OAuth 2.0 loopback flow (`127.0.0.1` + PKCE `S256`) are present in the codebase and continue to be refined and verified. See [Current Development Status](#current-development-status) below.
+> **Note:** X Tracker currently runs completely standalone using local storage. No account, Google Sign-In, or OAuth configuration is required to use or build the app.
 
 ---
 
@@ -78,10 +78,10 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 | **Frontend UI** | React 19, TypeScript 6, Vite 8, Tailwind CSS 4, Lucide React |
 | **Typography** | DM Sans, Plus Jakarta Sans, JetBrains Mono |
 | **Desktop Shell** | Tauri v2, Rust (2021 edition), `windows-sys` (Win32 APIs) |
-| **Tauri Plugins & Crates** | `tauri-plugin-autostart`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `serde`, `serde_json`, `rand`, `base64`, `sha2`, `ureq` |
-| **Cloud & Auth Layer** *(in progress)* | Firebase JS SDK (Authentication & Cloud Firestore) |
+| **Tauri Plugins & Crates** | `tauri-plugin-autostart`, `tauri-plugin-single-instance`, `serde`, `serde_json` |
+| **Local Storage** | Browser / WebView2 `localStorage` with JSON and CSV export |
 | **Android Widget Starter** *(in development)* | Kotlin, Jetpack Glance (`android/app/widget/DailyProgressWidget.kt`) |
-| **Testing & Validation** | Node.js test runner via `tsx`, TypeScript (`tsc --noEmit`), custom OAuth config validator |
+| **Testing & Checks** | Node.js test runner via `tsx`, TypeScript (`tsc --noEmit`) |
 | **Windows Packaging** | NSIS installer (primary), optional WiX MSI installer, portable `.exe` |
 
 ---
@@ -90,9 +90,9 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| **Windows desktop widget** | **Implemented** | Core widget UI, local persistence, history/categories/settings, tray, single-instance, autostart, desktop-layer pinning, and `build-windows.bat` release pipeline are implemented. |
+| **Windows desktop widget** | **Implemented** | Standalone local-storage desktop widget with task management, daily progress, history, streaks, categories, themes, opacity controls, export, tray, single-instance, autostart, desktop-layer pinning, and `build-windows.bat` release pipeline. |
 | **Android home-screen widget** | **In development** | Contains a starter Jetpack Glance composable (`android/app/widget/DailyProgressWidget.kt`) and architecture notes in [`android/README.md`](android/README.md). |
-| **Google Sign-In & cross-device sync** | **Planned / in development** | Firebase Auth/Firestore integration code and the Tauri loopback OAuth flow exist in the repository and are being finalized and tested across devices. |
+| **Cloud sync & accounts** | **Not currently enabled** | Google Sign-In and OAuth have been temporarily removed so X Tracker runs reliably as a standalone local productivity tracker. Cross-device sync is planned for a future release. |
 
 ---
 
@@ -147,23 +147,12 @@ npx @tauri-apps/cli@2 dev
 ### Checks & Tests
 
 ```powershell
-npm test                  # Runs frontend unit & validation tests
+npm test                  # Runs frontend unit tests
 npm run lint              # Runs TypeScript checks (tsc --noEmit)
 npm run build             # Builds production frontend into dist/
-npm run validate:oauth    # Validates Desktop OAuth config files without printing secrets
 ```
 
-### Local OAuth Credential Note
-
-When building the desktop app with Google Sign-In enabled, the Rust build script (`desktop/src-tauri/build.rs`) expects an unmodified Google Cloud **Desktop (`installed`)** OAuth JSON file placed locally at:
-
-```text
-desktop/src-tauri/oauth-client.json
-```
-
-(Or keeping its original `client_secret_*.json` filename inside `desktop/src-tauri/`.)
-
-This file is intentionally excluded by `.gitignore` so credentials are never committed to a public repository. It is read only at compile time by Rust and is not copied into frontend JavaScript (`dist/`).
+No OAuth client JSON or external credentials are required to run or build X Tracker.
 
 ---
 
@@ -178,17 +167,16 @@ X Tracker includes a single-command Windows release script: [`build-windows.bat`
 .\build-windows.bat
 ```
 
-The script automatically executes these 9 steps and stops immediately if any required step fails:
+The script automatically executes these 8 steps and stops immediately if any required step fails:
 
 1. Checks required tools (`node`, `npm`, `rustc`, `cargo`, Visual Studio C++ Build Tools).
 2. Verifies `package-lock.json` and installs frontend dependencies cleanly via `npm ci` when missing or out of sync (never uses `--force` or `--legacy-peer-deps`).
-3. Runs `npm run validate:oauth` (without printing secrets).
-4. Runs frontend unit tests (`npm test`).
-5. Runs TypeScript type checks (`npm run lint`).
-6. Builds the production frontend (`npm run build`).
-7. Runs Rust unit tests (`cargo test --manifest-path desktop\src-tauri\Cargo.toml`).
-8. Compiles the Tauri v2 release binary and packages the NSIS installer (plus an optional WiX MSI installer if supported).
-9. Verifies non-zero file sizes and copies outputs atomically into `release\` without deleting previous successful builds on failure.
+3. Runs frontend unit tests (`npm test`).
+4. Runs TypeScript type checks (`npm run lint`).
+5. Builds the production frontend (`npm run build`).
+6. Runs Rust unit tests (`cargo test --manifest-path desktop\src-tauri\Cargo.toml`).
+7. Compiles the Tauri v2 release binary and packages the NSIS installer (plus an optional WiX MSI installer if supported).
+8. Verifies non-zero file sizes and copies outputs atomically into `release\` without deleting previous successful builds on failure.
 
 ### Build Outputs
 
@@ -210,30 +198,25 @@ The script automatically executes these 9 steps and stops immediately if any req
 │       └── DailyProgressWidget.kt  # Jetpack Glance starter composable
 ├── desktop/                        # Tauri v2 Windows 11 desktop host
 │   ├── README.md                   # Desktop host structure & internals
-│   ├── oauth-config.json           # Public Desktop OAuth configuration (no secret)
 │   └── src-tauri/
 │       ├── Cargo.toml              # Rust dependencies & release profile
-│       ├── build.rs                # Build-time Tauri & private OAuth JSON embedding
+│       ├── build.rs                # Tauri build script
 │       ├── tauri.conf.json         # Window settings, CSP, NSIS/MSI bundling config
 │       ├── capabilities/           # Minimal Tauri permission capabilities
 │       ├── icons/                  # App and installer icons (PNG & ICO)
 │       └── src/
 │           ├── main.rs             # Desktop entry point
 │           ├── lib.rs              # Tray menu, single-instance, commands & lifecycle
-│           ├── windows_desktop.rs  # Win32 desktop-layer pinning & geometry persistence
-│           └── oauth_loopback.rs   # RFC 8252 loopback OAuth + PKCE (S256) flow
+│           └── windows_desktop.rs  # Win32 desktop-layer pinning & geometry persistence
 ├── screenshots/                    # Real Windows 11 screenshots used in README
 │   ├── widget-preview.png          # Cropped widget preview
 │   └── desktop-full.png            # Full Windows 11 desktop screenshot
-├── scripts/
-│   └── validate-oauth-config.ts    # CLI validator for public & local OAuth JSON files
-├── shared/                         # Shared domain models, sync, utils & validation
+├── shared/                         # Shared domain models, utilities & validation
 │   ├── data/sampleData.ts
 │   ├── models/types.ts
 │   ├── sync/conflictResolution.ts
 │   ├── utilities/progressLogic.ts
 │   └── validation/
-│       ├── oauthValidation.ts
 │       └── taskValidation.ts
 ├── src/                            # React + TypeScript frontend
 │   ├── App.tsx
@@ -241,20 +224,17 @@ The script automatically executes these 9 steps and stops immediately if any req
 │   ├── index.css
 │   ├── components/                 # CompactWidget, TaskRow, TaskModal, ProgressRing,
 │   │                               # HistoryView, CategoriesView, SettingsView, ErrorBoundary
-│   ├── hooks/                      # useDailyProgress, useFirebaseAuth
-│   └── services/                   # storageService, desktopBridge, firebaseClient,
-│                                   # firestoreSyncService, backdrops
+│   ├── hooks/                      # useDailyProgress
+│   └── services/                   # storageService, desktopBridge, backdrops,
+│                                   # firebaseClient, firestoreSyncService
 ├── tests/                          # Unit tests
-│   ├── dailyProgress.test.ts
-│   └── oauthValidation.test.ts
+│   └── dailyProgress.test.ts
 ├── build-windows.bat               # One-command Windows release builder
-├── firestore.rules                 # Firestore security rules
-├── firebase-blueprint.json         # Firestore schema blueprint
 ├── package.json                    # Frontend scripts & dependencies
 ├── package-lock.json               # Reproducible npm lockfile
 ├── tsconfig.json                   # TypeScript configuration
 ├── vite.config.ts                  # Vite configuration
-└── .gitignore                      # Excludes build outputs, .env*, & local OAuth secrets
+└── .gitignore                      # Excludes build outputs, .env*, & credential files
 ```
 
 For deeper platform-specific notes, see [`desktop/README.md`](desktop/README.md) and [`android/README.md`](android/README.md).
@@ -263,8 +243,8 @@ For deeper platform-specific notes, see [`desktop/README.md`](desktop/README.md)
 
 ## Future Roadmap
 
-- [ ] Complete the Android home-screen widget with Jetpack Glance, Room local storage, and WorkManager background sync.
-- [ ] Finalize and end-to-end verify Google Sign-In and seamless cross-device sync between Windows and Android.
+- [ ] Complete the Android home-screen widget with Jetpack Glance, Room local storage, and background sync.
+- [ ] Re-introduce optional account sign-in and cross-device sync between Windows and Android in a future release.
 - [ ] Add code signing for Windows release installers to avoid SmartScreen prompts.
 - [ ] Continue refining desktop ergonomics, accessibility, and customization options based on daily use.
 
@@ -276,9 +256,9 @@ Before pushing this repository to GitHub, `.gitignore` is configured to exclude:
 
 - Dependencies and build outputs (`node_modules/`, `dist/`, `build/`, `release/`, `desktop/src-tauri/target/`, `desktop/src-tauri/gen/`).
 - Local environment files (`.env*`, keeping `.env.example`).
-- Local private Desktop OAuth JSON files (`desktop/src-tauri/oauth-client.json`, `desktop/src-tauri/client_secret*.json`, and `public/assets/aistudio/` OAuth JSON patterns).
+- Credential JSON patterns so private keys or secrets are not accidentally committed.
 
-> **Note:** Check `public/assets/aistudio/` and `firebase-applet-config.json` before publishing publicly to make sure only files you intend to share are committed. Never commit private `client_secret` files or `.env.local` values.
+> **Note:** Check `public/assets/aistudio/` before publishing publicly to make sure only files you intend to share are committed. Never commit private credential files or `.env.local` values.
 
 ---
 

@@ -4,18 +4,14 @@ import {
   Check,
   CheckSquare,
   History,
-  LogOut,
   Plus,
   Settings,
   Tag,
-  UserRound,
 } from 'lucide-react';
 import type {
   DayProgressSummary,
-  SyncStatus,
   TaskWithCompletion,
 } from '../../shared/models/types.ts';
-import type { AuthenticatedAccount } from '../hooks/useFirebaseAuth.ts';
 import { formatDisplayDate } from '../../shared/utilities/progressLogic.ts';
 import { isTauriDesktop, startDesktopWidgetDrag } from '../services/desktopBridge.ts';
 
@@ -30,44 +26,22 @@ interface CompactWidgetProps {
   selectedDateKey: string;
   progress: DayProgressSummary;
   tasks: TaskWithCompletion[];
-  account: AuthenticatedAccount | null;
-  isAuthBusy: boolean;
-  syncStatus: SyncStatus;
   onToggleTask: (taskId: string) => void;
   onAddTask: () => void;
   onOpenView: (view: WidgetMenuView) => void;
-  onSignInWithGoogle: () => void;
-  onSignOut: () => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function CompactWidget({
   selectedDateKey,
   progress,
   tasks,
-  account,
-  isAuthBusy,
-  syncStatus,
   onToggleTask,
   onAddTask,
   onOpenView,
-  onSignInWithGoogle,
-  onSignOut,
 }: CompactWidgetProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [account?.avatarUrl]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -97,30 +71,10 @@ export function CompactWidget({
   }, [menuOpen]);
 
   const hasTasks = tasks.length > 0;
-  const syncLabel =
-    syncStatus === 'syncing'
-      ? 'Syncing'
-      : syncStatus === 'offline_pending'
-        ? 'Offline'
-        : 'Synced';
 
   const handleSelectView = (view: WidgetMenuView) => {
     setMenuOpen(false);
     onOpenView(view);
-  };
-
-  const handleAccountAction = () => {
-    setMenuOpen(false);
-    if (account) {
-      onOpenView('settings');
-    } else {
-      onSignInWithGoogle();
-    }
-  };
-
-  const handleSignOutClick = () => {
-    setMenuOpen(false);
-    onSignOut();
   };
 
   const menuItems: {
@@ -224,67 +178,6 @@ export function CompactWidget({
                   aria-label="X Tracker menu"
                   className="absolute right-0 mt-2 w-60 rounded-xl widget-popover p-1.5 z-40 [text-shadow:none]"
                 >
-                  {/* Account summary */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={isAuthBusy}
-                    onClick={handleAccountAction}
-                    className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--surface-hover)] disabled:opacity-60 transition-colors ui-focus"
-                  >
-                    {account ? (
-                      <>
-                        {account.avatarUrl && !avatarFailed ? (
-                          <img
-                            src={account.avatarUrl}
-                            alt={account.name}
-                            referrerPolicy="no-referrer"
-                            onError={() => setAvatarFailed(true)}
-                            className="h-8 w-8 rounded-full object-cover shrink-0 border border-[var(--glass-border)]"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="h-8 w-8 rounded-full shrink-0 flex items-center justify-center bg-[var(--accent-soft)] text-accent-ink font-display text-xs font-semibold"
-                          >
-                            {getInitials(account.name)}
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-semibold text-primary-ink truncate">
-                            {account.name}
-                          </p>
-                          <p className="text-[11px] text-muted-ink truncate">
-                            {account.email || syncLabel}
-                          </p>
-                        </div>
-                        <span
-                          className={`text-[11px] font-medium shrink-0 whitespace-nowrap ${
-                            syncStatus === 'synced' ? 'text-accent-ink' : 'text-muted-ink'
-                          }`}
-                        >
-                          {syncLabel}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="h-8 w-8 rounded-full shrink-0 flex items-center justify-center bg-[var(--surface-subtle)] text-secondary-ink">
-                          <UserRound className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-semibold text-primary-ink truncate">
-                            Sign in
-                          </p>
-                          <p className="text-[11px] text-muted-ink truncate">
-                            {isAuthBusy ? 'Connecting…' : 'Continue with Google'}
-                          </p>
-                        </div>
-                      </>
-                    )}
-                  </button>
-
-                  <div role="separator" className="my-1.5 border-t glass-hairline" />
-
                   {/* Views */}
                   <div className="space-y-0.5">
                     {menuItems.map(({ view, label, Icon }) => (
@@ -300,22 +193,6 @@ export function CompactWidget({
                       </button>
                     ))}
                   </div>
-
-                  {account && (
-                    <>
-                      <div role="separator" className="my-1.5 border-t glass-hairline" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={isAuthBusy}
-                        onClick={handleSignOutClick}
-                        className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-secondary-ink hover:text-primary-ink hover:bg-[var(--surface-hover)] disabled:opacity-50 transition-colors whitespace-nowrap ui-focus"
-                      >
-                        <LogOut className="h-4 w-4 shrink-0 text-muted-ink" />
-                        <span>{isAuthBusy ? 'Signing out…' : 'Sign out'}</span>
-                      </button>
-                    </>
-                  )}
                 </div>
               )}
             </div>

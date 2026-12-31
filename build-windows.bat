@@ -16,9 +16,9 @@ echo ============================================================
 echo.
 
 REM ------------------------------------------------------------
-REM Step 1/9: Check required tools (Node.js, npm, Rust, Cargo, MSVC)
+REM Step 1/8: Check required tools (Node.js, npm, Rust, Cargo, MSVC)
 REM ------------------------------------------------------------
-set "CURRENT_STEP=1/9 - Tooling check"
+set "CURRENT_STEP=1/8 - Tooling check"
 echo [STEP %CURRENT_STEP%] Checking required build tools...
 
 set "MISSING_TOOLS=0"
@@ -106,9 +106,9 @@ if "!MISSING_TOOLS!"=="1" (
 )
 
 REM ------------------------------------------------------------
-REM Step 2/9: Install frontend dependencies cleanly with npm ci
+REM Step 2/8: Install frontend dependencies cleanly with npm ci
 REM ------------------------------------------------------------
-set "CURRENT_STEP=2/9 - Frontend dependencies"
+set "CURRENT_STEP=2/8 - Frontend dependencies"
 echo.
 if not exist "package-lock.json" (
     echo [ERROR] package-lock.json is missing from the project root.
@@ -151,22 +151,9 @@ if "!NEED_INSTALL!"=="1" (
 )
 
 REM ------------------------------------------------------------
-REM Step 3/9: Validate permanent OAuth configuration (no secrets printed)
+REM Step 3/8: Run frontend unit tests
 REM ------------------------------------------------------------
-set "CURRENT_STEP=3/9 - OAuth configuration validation"
-echo.
-echo [STEP %CURRENT_STEP%] Validating permanent Desktop OAuth configuration...
-call npm run validate:oauth
-if errorlevel 1 (
-    echo [ERROR] OAuth configuration validation failed.
-    echo         Fix the issue reported above and re-run .\build-windows.bat
-    goto :fail
-)
-
-REM ------------------------------------------------------------
-REM Step 4/9: Run frontend unit tests
-REM ------------------------------------------------------------
-set "CURRENT_STEP=4/9 - Frontend tests"
+set "CURRENT_STEP=3/8 - Frontend tests"
 echo.
 echo [STEP %CURRENT_STEP%] Running frontend unit tests...
 call npm test
@@ -177,9 +164,9 @@ if errorlevel 1 (
 echo [OK] Frontend tests passed
 
 REM ------------------------------------------------------------
-REM Step 5/9: Run TypeScript type checks
+REM Step 4/8: Run TypeScript type checks
 REM ------------------------------------------------------------
-set "CURRENT_STEP=5/9 - TypeScript checks"
+set "CURRENT_STEP=4/8 - TypeScript checks"
 echo.
 echo [STEP %CURRENT_STEP%] Running TypeScript checks...
 call npm run lint
@@ -190,9 +177,9 @@ if errorlevel 1 (
 echo [OK] TypeScript checks passed
 
 REM ------------------------------------------------------------
-REM Step 6/9: Build production frontend
+REM Step 5/8: Build production frontend
 REM ------------------------------------------------------------
-set "CURRENT_STEP=6/9 - Frontend production build"
+set "CURRENT_STEP=5/8 - Frontend production build"
 echo.
 echo [STEP %CURRENT_STEP%] Building production frontend...
 call npm run build
@@ -208,9 +195,9 @@ if errorlevel 1 (
 echo [OK] Production frontend built to dist\
 
 REM ------------------------------------------------------------
-REM Step 7/9: Run Rust tests
+REM Step 6/8: Run Rust tests
 REM ------------------------------------------------------------
-set "CURRENT_STEP=7/9 - Rust tests"
+set "CURRENT_STEP=6/8 - Rust tests"
 echo.
 echo [STEP %CURRENT_STEP%] Running Rust unit tests...
 cargo test --manifest-path desktop\src-tauri\Cargo.toml
@@ -221,9 +208,9 @@ if errorlevel 1 (
 echo [OK] Rust tests passed
 
 REM ------------------------------------------------------------
-REM Step 8/9: Build Tauri v2 app and package Windows installers
+REM Step 7/8: Build Tauri v2 app and package Windows installers
 REM ------------------------------------------------------------
-set "CURRENT_STEP=8/9 - Tauri NSIS installer build"
+set "CURRENT_STEP=7/8 - Tauri NSIS installer build"
 echo.
 echo [STEP %CURRENT_STEP%] Compiling X Tracker ^(Tauri v2 / Rust^) and packaging NSIS installer...
 echo        First compile may take several minutes while crates download.
@@ -277,9 +264,9 @@ if "!MSI_EXIT!"=="0" (
 )
 
 REM ------------------------------------------------------------
-REM Step 9/9: Copy verified artifacts into release\ without wiping old builds first
+REM Step 8/8: Copy verified artifacts into release\ without wiping old builds first
 REM ------------------------------------------------------------
-set "CURRENT_STEP=9/9 - Copy release artifacts"
+set "CURRENT_STEP=8/8 - Copy release artifacts"
 echo.
 echo [STEP %CURRENT_STEP%] Copying verified artifacts into release\ ...
 if not exist "release" mkdir "release"

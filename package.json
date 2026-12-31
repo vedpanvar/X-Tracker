@@ -9,8 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/dailyProgress.test.ts tests/oauthValidation.test.ts",
-    "validate:oauth": "tsx scripts/validate-oauth-config.ts"
+    "test": "tsx --test tests/dailyProgress.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

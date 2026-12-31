@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Download, EyeOff, LogOut, Moon, Sun } from 'lucide-react';
-import type { SyncStatus } from '../../shared/models/types.ts';
-import type { AuthenticatedAccount } from '../hooks/useFirebaseAuth.ts';
+import { useEffect, useState } from 'react';
+import { Download, EyeOff, Moon, Sun } from 'lucide-react';
 import { DEFAULT_WIDGET_OPACITY } from '../../shared/validation/taskValidation.ts';
 import {
   getDesktopAutostart,
@@ -15,85 +13,28 @@ import {
 } from '../services/desktopBridge.ts';
 
 interface SettingsViewProps {
-  account: AuthenticatedAccount | null;
-  isAuthLoading: boolean;
-  isAuthBusy: boolean;
-  authError: string | null;
-  syncStatus: SyncStatus;
   theme: 'dark' | 'light';
   widgetOpacity: number;
   onChangeTheme: (theme: 'dark' | 'light') => void;
   onChangeWidgetOpacity: (opacity: number) => void;
   onExportJson: () => void;
   onExportCsv: () => void;
-  onSignInWithGoogle: () => void;
-  onCancelSignIn?: () => void;
-  onSignOut: () => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function GoogleMark() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"
-      />
-    </svg>
-  );
 }
 
 export function SettingsView({
-  account,
-  isAuthLoading,
-  isAuthBusy,
-  authError,
-  syncStatus,
   theme,
   widgetOpacity,
   onChangeTheme,
   onChangeWidgetOpacity,
   onExportJson,
   onExportCsv,
-  onSignInWithGoogle,
-  onCancelSignIn,
-  onSignOut,
 }: SettingsViewProps) {
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const desktopMode = isTauriDesktop();
   const [autostart, setAutostart] = useState(false);
   const [autostartReady, setAutostartReady] = useState(false);
   const [autostartError, setAutostartError] = useState<string | null>(null);
   const [placement, setPlacement] = useState<DesktopPlacementMode>('desktop');
   const [desktopBusy, setDesktopBusy] = useState(false);
-
-  React.useEffect(() => {
-    setAvatarFailed(false);
-  }, [account?.avatarUrl]);
 
   useEffect(() => {
     if (!desktopMode) return;
@@ -179,13 +120,6 @@ export function SettingsView({
     }
   };
 
-  const syncLabel =
-    syncStatus === 'syncing'
-      ? 'Syncing'
-      : syncStatus === 'offline_pending'
-        ? 'Offline'
-        : 'Synced';
-
   const opacityPct = Math.round(widgetOpacity * 100);
   const isDefaultOpacity = opacityPct === Math.round(DEFAULT_WIDGET_OPACITY * 100);
 
@@ -197,116 +131,14 @@ export function SettingsView({
           Settings
         </h1>
         <p className="mt-1 text-xs text-muted-ink">
-          Manage your account, appearance, and desktop behavior.
+          Manage appearance, desktop behavior, and local data.
         </p>
       </div>
-
-      {/* Account section */}
-      <section aria-labelledby="settings-account-heading" className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2
-            id="settings-account-heading"
-            className="font-display text-sm font-semibold tracking-tight text-primary-ink"
-          >
-            Account
-          </h2>
-          <span
-            role="status"
-            aria-live="polite"
-            className={`text-xs font-medium whitespace-nowrap ${
-              syncStatus === 'synced' ? 'text-accent-ink' : 'text-muted-ink'
-            }`}
-          >
-            {syncLabel}
-          </span>
-        </div>
-
-        {isAuthLoading ? (
-          <div className="py-2 flex items-center gap-3.5" aria-busy="true">
-            <div className="h-11 w-11 rounded-full bg-[var(--surface-subtle)]" />
-            <div className="space-y-2 flex-1">
-              <div className="h-3.5 w-32 rounded bg-[var(--surface-subtle)]" />
-              <div className="h-3 w-44 rounded bg-[var(--surface-subtle)]" />
-            </div>
-          </div>
-        ) : account ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              {account.avatarUrl && !avatarFailed ? (
-                <img
-                  src={account.avatarUrl}
-                  alt={account.name}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className="h-11 w-11 rounded-full object-cover shrink-0 border border-[var(--glass-border)]"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="h-11 w-11 rounded-full shrink-0 flex items-center justify-center bg-[var(--accent-soft)] text-accent-ink font-display text-sm font-semibold"
-                >
-                  {getInitials(account.name)}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold text-primary-ink truncate">
-                  {account.name}
-                </p>
-                {account.email && (
-                  <p className="text-xs text-muted-ink truncate mt-0.5">
-                    {account.email}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onSignOut}
-              disabled={isAuthBusy}
-              className="btn-secondary w-full py-2.5"
-            >
-              <LogOut className="h-4 w-4" />
-              {isAuthBusy ? 'Signing out…' : 'Sign out'}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            <p className="text-xs text-muted-ink">
-              Sign in with Google to sync tasks and history across devices.
-            </p>
-            <button
-              type="button"
-              onClick={onSignInWithGoogle}
-              disabled={isAuthBusy}
-              className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-white text-[#1f2937] hover:bg-white/95 dark:bg-[#F3F5F7] dark:text-[#111827] dark:hover:bg-white px-5 py-3 text-sm font-semibold shadow-sm border border-slate-900/10 dark:border-transparent disabled:opacity-60 transition-all active:scale-[0.99] ui-focus cursor-pointer"
-            >
-              <GoogleMark />
-              {isAuthBusy ? 'Connecting…' : 'Continue with Google'}
-            </button>
-            {desktopMode && isAuthBusy && onCancelSignIn && (
-              <button
-                type="button"
-                onClick={onCancelSignIn}
-                className="btn-ghost w-full text-xs"
-              >
-                Cancel sign-in
-              </button>
-            )}
-          </div>
-        )}
-
-        {authError && (
-          <p role="alert" className="text-xs text-danger-ink">
-            {authError}
-          </p>
-        )}
-      </section>
 
       {/* Widget Appearance section */}
       <section
         aria-labelledby="settings-appearance-heading"
-        className="pt-6 border-t glass-hairline space-y-5"
+        className="space-y-5"
       >
         <div className="flex items-center justify-between gap-4">
           <h2
