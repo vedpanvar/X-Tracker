@@ -67,7 +67,7 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 - **System tray, close-to-tray & single instance**: prevents duplicate instances, minimizes to the tray, and lets you quickly show or toggle the widget.
 - **Opt-in Windows startup**: optional **Launch X Tracker when Windows starts** toggle (default off) via `tauri-plugin-autostart`, launching the installed executable directly without console windows or batch scripts.
 
-> **Note:** X Tracker currently runs completely standalone using local storage. No account, Google Sign-In, or OAuth configuration is required to use or build the app.
+> **Note:** X Tracker runs completely standalone using local storage — your tasks, completions, history, and preferences stay directly on your device.
 
 ---
 
@@ -92,7 +92,6 @@ How X Tracker looks sitting naturally on the desktop alongside shortcuts and wal
 | --- | --- | --- |
 | **Windows desktop widget** | **Implemented** | Standalone local-storage desktop widget with task management, daily progress, history, streaks, categories, themes, opacity controls, export, tray, single-instance, autostart, desktop-layer pinning, and `build-windows.bat` release pipeline. |
 | **Android home-screen widget** | **In development** | Contains a starter Jetpack Glance composable (`android/app/widget/DailyProgressWidget.kt`) and architecture notes in [`android/README.md`](android/README.md). |
-| **Cloud sync & accounts** | **Not currently enabled** | Google Sign-In and OAuth have been temporarily removed so X Tracker runs reliably as a standalone local productivity tracker. Cross-device sync is planned for a future release. |
 
 ---
 
@@ -152,7 +151,7 @@ npm run lint              # Runs TypeScript checks (tsc --noEmit)
 npm run build             # Builds production frontend into dist/
 ```
 
-No OAuth client JSON or external credentials are required to run or build X Tracker.
+No external credentials or backend setup are required to run or build X Tracker.
 
 ---
 
@@ -243,8 +242,7 @@ For deeper platform-specific notes, see [`desktop/README.md`](desktop/README.md)
 
 ## Future Roadmap
 
-- [ ] Complete the Android home-screen widget with Jetpack Glance, Room local storage, and background sync.
-- [ ] Re-introduce optional account sign-in and cross-device sync between Windows and Android in a future release.
+- [ ] Complete the Android home-screen widget with Jetpack Glance and Room local storage.
 - [ ] Add code signing for Windows release installers to avoid SmartScreen prompts.
 - [ ] Continue refining desktop ergonomics, accessibility, and customization options based on daily use.
 

@@ -12,4 +12,4 @@ This directory contains the complete, permanent **Tauri v2** desktop application
 - `src-tauri/src/lib.rs` — System tray, close-to-tray, single-instance reopen, native `start_widget_drag`, placement/autostart commands, and debounced geometry persistence.
 - `src-tauri/icons/` — `32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, and multi-size Windows `icon.ico`.
 
-X Tracker currently runs standalone with local storage — no Google Sign-In or OAuth credentials are required. See the root **`README.md`** section **How to Build the Application** for prerequisites and one-command packaging via `build-windows.bat`.
+X Tracker runs standalone with local storage — no external credentials are required. See the root **`README.md`** section **How to Build the Application** for prerequisites and one-command packaging via `build-windows.bat`.

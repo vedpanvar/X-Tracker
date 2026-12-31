@@ -639,7 +639,7 @@ export function useDailyProgress(options: UseDailyProgressOptions = {}) {
       return;
     }
     if (!userId) {
-      showNotice('Sign in with Google to sync changes to Firebase');
+      showNotice('Saved locally on this device');
       return;
     }
     setIsSyncing(true);
