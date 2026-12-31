@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Validation Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isDateKey(value) {
+      return value is string
+        && value.size() == 10
+        && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isTimestampString(value) {
+      return value is string
+        && value.size() >= 10
+        && value.size() <= 40;
+    }
+
+    function isNullableDateKey(data, field) {
+      return !(field in data) || data[field] == null || isDateKey(data[field]);
+    }
+
+    function isNullableTimestampString(data, field) {
+      return !(field in data) || data[field] == null || isTimestampString(data[field]);
+    }
+
+    function isSafeAvatarUrl(value) {
+      return value == null
+        || (value is string && value.size() <= 500 && (value.matches('^https://.*') || value.matches('^http://.*')));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (no resource/diff checks inside helpers)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'display_name', 'email', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['uid', 'display_name', 'email', 'avatar_url', 'created_at', 'updated_at'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.display_name is string
+        && data.display_name.size() >= 1
+        && data.display_name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && (!('avatar_url' in data) || isSafeAvatarUrl(data.avatar_url))
+        && isTimestampString(data.created_at)
+        && isTimestampString(data.updated_at);
+    }
+
+    function isValidTask(data, userId, taskId) {
+      return data.keys().hasAll([
+          'id',
+          'user_id',
+          'title',
+          'sort_order',
+          'is_recurring',
+          'is_archived',
+          'created_on_date',
+          'created_at',
+          'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'user_id',
+          'title',
+          'category',
+          'priority',
+          'sort_order',
+          'is_recurring',
+          'target_date',
+          'is_archived',
+          'archived_on_date',
+          'created_on_date',
+          'created_at',
+          'updated_at'
+        ])
+        && data.id == taskId
+        && isValidId(data.id)
+        && data.user_id == userId
+        && isValidId(data.user_id)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && (!('category' in data) || data.category == null || (data.category is string && data.category in ['Engineering', 'Health', 'Learning', 'Work', 'Personal']))
+        && (!('priority' in data) || data.priority == null || (data.priority is string && data.priority in ['low', 'medium', 'high']))
+        && data.sort_order is number
+        && data.sort_order >= -10000
+        && data.sort_order <= 100000
+        && data.is_recurring is bool
+        && isNullableDateKey(data, 'target_date')
+        && (data.is_recurring == true || (('target_date' in data) && data.target_date != null))
+        && data.is_archived is bool
+        && isNullableDateKey(data, 'archived_on_date')
+        && isDateKey(data.created_on_date)
+        && isTimestampString(data.created_at)
+        && isTimestampString(data.updated_at);
+    }
+
+    function isValidCompletion(data, userId, completionId) {
+      return data.keys().hasAll([
+          'id',
+          'task_id',
+          'user_id',
+          'completion_date',
+          'is_completed',
+          'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'task_id',
+          'user_id',
+          'completion_date',
+          'is_completed',
+          'completed_at',
+          'updated_at'
+        ])
+        && data.id == completionId
+        && isValidId(data.id)
+        && isValidId(data.task_id)
+        && data.user_id == userId
+        && isValidId(data.user_id)
+        && isDateKey(data.completion_date)
+        && data.is_completed is bool
+        && isNullableTimestampString(data, 'completed_at')
+        && isTimestampString(data.updated_at);
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'user_id',
+          'theme',
+          'widget_opacity',
+          'blur_intensity',
+          'widget_size',
+          'compact_mode',
+          'backdrop',
+          'timezone',
+          'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'user_id',
+          'theme',
+          'widget_opacity',
+          'blur_intensity',
+          'widget_size',
+          'compact_mode',
+          'backdrop',
+          'timezone',
+          'updated_at'
+        ])
+        && data.user_id == userId
+        && isValidId(data.user_id)
+        && data.theme is string && data.theme in ['dark', 'light']
+        && data.widget_opacity is number && data.widget_opacity >= 0.2 && data.widget_opacity <= 1.0
+        && data.blur_intensity is number && data.blur_intensity >= 0 && data.blur_intensity <= 32
+        && data.widget_size is string && data.widget_size in ['small', 'standard', 'large']
+        && data.compact_mode is bool
+        && data.backdrop is string && data.backdrop in ['alpine', 'architect', 'botanical', 'minimal']
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && isTimestampString(data.updated_at);
+    }
+
+    // -------------------------------------------------------------------------
+    // User Profiles (private PII — strictly owner only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId);
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().created_at == existing().created_at
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'display_name',
+          'email',
+          'avatar_url',
+          'updated_at'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // -----------------------------------------------------------------------
+      // Tasks Subcollection
+      // -----------------------------------------------------------------------
+      match /tasks/{taskId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId);
+        allow list: if isVerifiedOwner(userId)
+          && existing().user_id == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId, taskId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId, taskId)
+          && incoming().id == existing().id
+          && incoming().user_id == existing().user_id
+          && incoming().created_on_date == existing().created_on_date
+          && incoming().created_at == existing().created_at
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'category',
+              'priority',
+              'sort_order',
+              'is_recurring',
+              'target_date',
+              'updated_at'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'sort_order',
+              'updated_at'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'is_archived',
+              'archived_on_date',
+              'updated_at'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Daily Completions Subcollection
+      // -----------------------------------------------------------------------
+      match /completions/{completionId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(completionId);
+        allow list: if isVerifiedOwner(userId)
+          && existing().user_id == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(completionId)
+          && isValidCompletion(incoming(), userId, completionId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/tasks/$(incoming().task_id));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(completionId)
+          && isValidCompletion(incoming(), userId, completionId)
+          && incoming().id == existing().id
+          && incoming().task_id == existing().task_id
+          && incoming().user_id == existing().user_id
+          && incoming().completion_date == existing().completion_date
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'is_completed',
+            'completed_at',
+            'updated_at'
+          ]);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(completionId);
+      }
+
+      // -----------------------------------------------------------------------
+      // User Preferences Subcollection (doc id 'default')
+      // -----------------------------------------------------------------------
+      match /preferences/{prefId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'default';
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'default'
+          && isValidPreferences(incoming(), userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'default'
+          && isValidPreferences(incoming(), userId)
+          && incoming().user_id == existing().user_id
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme',
+            'widget_opacity',
+            'blur_intensity',
+            'widget_size',
+            'compact_mode',
+            'backdrop',
+            'timezone',
+            'updated_at'
+          ]);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && prefId == 'default';
+      }
+    }
+  }
+}

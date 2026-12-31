@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+release/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/oauth-client.json
+desktop/src-tauri/client_secret*.json
+public/assets/aistudio/oauth-client*.json
+public/assets/aistudio/client_secret*.json
